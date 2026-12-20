@@ -30,7 +30,8 @@ android {
         minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
-        versionName = flutter.versionName
+        // pubspec 要求三段式 semver（1.0.0），Android 侧显示成 1.0
+        versionName = flutter.versionName.removeSuffix(".0")
     }
 
     signingConfigs {

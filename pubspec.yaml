@@ -1,7 +1,7 @@
 name: xunji
 description: 训记 - 训练日记
 publish_to: 'none'
-version: 3.0.2+20
+version: 1.0.0+1
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
