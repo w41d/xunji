@@ -92,6 +92,32 @@ List<String> historyActions(Map<String, dynamic> records, {String? excludeKey, i
   return names.take(limit).toList();
 }
 
+/// 合并手动固定的常用动作和历史动作建议：固定项排前面，历史项按出现次数排后面，
+/// 已经填进当天动作行的名字不再出现。
+List<String> actionChips(
+  List<String> pinned,
+  List<String> history,
+  Iterable<String> used, {
+  int historyLimit = 10,
+}) {
+  final skip = used.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet();
+  final out = <String>[];
+  for (final n in pinned) {
+    final t = n.trim();
+    if (t.isEmpty || skip.contains(t) || out.contains(t)) continue;
+    out.add(t);
+  }
+  int added = 0;
+  for (final n in history) {
+    final t = n.trim();
+    if (t.isEmpty || skip.contains(t) || out.contains(t)) continue;
+    if (added >= historyLimit) break;
+    out.add(t);
+    added++;
+  }
+  return out;
+}
+
 /// 取 [beforeKey] 之前最近一次有动作的记录，用于「复制上次训练」。
 List<Map<String, String>> lastWorkout(Map<String, dynamic> records, String beforeKey) {
   final keys = records.keys.where((k) => k.compareTo(beforeKey) < 0).toList()..sort((a, b) => b.compareTo(a));

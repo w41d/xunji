@@ -108,6 +108,7 @@ class AppState extends ChangeNotifier {
   List<List<int>> palettes = const [];
   Map<String, dynamic> records = <String, dynamic>{};
   String appVersion = '';
+  List<String> quickActions = <String>[];
 
   /// 启动时发现记录文件损坏的提示，用户确认后清空。
   String? loadWarning;
@@ -159,6 +160,7 @@ class AppState extends ChangeNotifier {
     style = (prefs['style'] as num?)?.toInt() ?? 0;
     uiStyle = (prefs['ui_style'] as num?)?.toInt() ?? kUiMaterial;
     monet = (prefs['monet'] as bool?) ?? false;
+    quickActions = _parseQuickActions(prefs['quick_actions']);
     if (style < 0 || style >= kStyleNames.length) style = 0;
     if (uiStyle != kUiMiuix) uiStyle = kUiMaterial;
     if (uiStyle != kUiMaterial) monet = false;
@@ -198,6 +200,7 @@ class AppState extends ChangeNotifier {
       'style': style,
       'ui_style': uiStyle,
       'monet': monet,
+      'quick_actions': jsonEncode(quickActions),
     });
   }
 
@@ -231,6 +234,40 @@ class AppState extends ChangeNotifier {
     monet = v;
     _savePrefs();
     notifyListeners();
+  }
+
+  List<String> _parseQuickActions(dynamic raw) {
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          final out = <String>[];
+          for (final v in decoded) {
+            final n = v.toString().trim();
+            if (n.isNotEmpty && !out.contains(n)) out.add(n);
+          }
+          return out;
+        }
+      } catch (_) {}
+    }
+    return <String>[];
+  }
+
+  /// 手动添加一个常用动作；空的或已存在返回 false。
+  Future<bool> addQuickAction(String name) async {
+    final n = name.trim();
+    if (n.isEmpty || quickActions.contains(n)) return false;
+    quickActions = [...quickActions, n];
+    notifyListeners();
+    await _savePrefs();
+    return true;
+  }
+
+  Future<void> removeQuickAction(String name) async {
+    if (!quickActions.contains(name)) return;
+    quickActions = quickActions.where((e) => e != name).toList();
+    notifyListeners();
+    await _savePrefs();
   }
 
   /// 保存一天；写盘失败时回滚内存并返回 false。

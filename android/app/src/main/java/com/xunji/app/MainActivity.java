@@ -290,6 +290,7 @@ public class MainActivity extends FlutterActivity {
         map.put("style", sp.getInt("style", 0));
         map.put("ui_style", sp.getInt("ui_style", 0));
         map.put("monet", sp.getBoolean("monet", false));
+        map.put("quick_actions", sp.getString("quick_actions", ""));
         return map;
     }
 
@@ -302,10 +303,12 @@ public class MainActivity extends FlutterActivity {
         Object style = prefs.get("style");
         Object uiStyle = prefs.get("ui_style");
         Object monet = prefs.get("monet");
+        Object quickActions = prefs.get("quick_actions");
         if (mode instanceof Number) ed.putInt("mode", ((Number) mode).intValue());
         if (style instanceof Number) ed.putInt("style", ((Number) style).intValue());
         if (uiStyle instanceof Number) ed.putInt("ui_style", ((Number) uiStyle).intValue());
         if (monet instanceof Boolean) ed.putBoolean("monet", (Boolean) monet);
+        if (quickActions instanceof String) ed.putString("quick_actions", (String) quickActions);
         ed.apply();
     }
 

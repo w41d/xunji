@@ -140,10 +140,11 @@ class _DayPageState extends State<DayPage> {
       systemNavigationBarColor: c.bg,
       systemNavigationBarIconBrightness: c.dark ? Brightness.light : Brightness.dark,
     );
-    final suggestions = historyActions(app.records, excludeKey: widget.dateKey)
-        .where((n) => !rows.any((r) => r.name.text.trim() == n))
-        .take(10)
-        .toList();
+    final suggestions = actionChips(
+      app.quickActions,
+      historyActions(app.records, excludeKey: widget.dateKey),
+      rows.map((r) => r.name.text),
+    );
     return PopScope(
       canPop: !_dirty,
       onPopInvokedWithResult: (didPop, result) async {
@@ -232,35 +233,40 @@ class _DayPageState extends State<DayPage> {
                           ),
                         ),
                       ),
-                      if (suggestions.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-                          child: Text('常用动作（点一下添加）', style: TextStyle(color: c.sub, fontSize: 12)),
+                      const SizedBox(height: 12),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '常用动作（点一下添加，长按固定 / 移除）',
+                                style: TextStyle(color: c.sub, fontSize: 12),
+                              ),
+                            ),
+                            InkWell(
+                              onTap: _addQuickActionDialog,
+                              borderRadius: BorderRadius.circular(8),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                child: Text(
+                                  '＋ 自定义',
+                                  style: TextStyle(color: c.primary, fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
+                      if (suggestions.isNotEmpty)
                         Wrap(
                           spacing: 8,
                           runSpacing: 8,
                           children: [
                             for (final n in suggestions)
-                              InkWell(
-                                onTap: () => _applyActionName(n),
-                                borderRadius: BorderRadius.circular(16),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                                  decoration: BoxDecoration(
-                                    color: c.card,
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: c.cardBorder == Colors.transparent
-                                        ? null
-                                        : Border.all(color: c.cardBorder, width: 1),
-                                  ),
-                                  child: Text(n, style: TextStyle(color: c.text, fontSize: 13)),
-                                ),
-                              ),
+                              _actionChip(n, pinned: app.quickActions.contains(n)),
                           ],
                         ),
-                      ],
                       const SectionLabel('日记 / 备注'),
                       _field(noteCtrl, '今天的状态、感受、下次要注意什么…', true, minLines: 4, fontSize: 15),
                     ],
@@ -471,6 +477,121 @@ class _DayPageState extends State<DayPage> {
       }
     });
     _recheck();
+  }
+
+  Widget _actionChip(String n, {required bool pinned}) {
+    final c = app.colors;
+    final borderColor = pinned ? c.primary : c.cardBorder;
+    return InkWell(
+      onTap: () => _applyActionName(n),
+      onLongPress: () => _manageChip(n, pinned: pinned),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: BorderRadius.circular(16),
+          border: borderColor == Colors.transparent ? null : Border.all(color: borderColor, width: 1),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (pinned)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Text('★', style: TextStyle(color: c.primary, fontSize: 11)),
+              ),
+            Text(n, style: TextStyle(color: c.text, fontSize: 13)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _addQuickActionDialog() async {
+    final c = app.colors;
+    final ctrl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: c.card,
+        surfaceTintColor: Colors.transparent,
+        title: Text('添加常用动作', style: TextStyle(color: c.text, fontSize: 18)),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLength: 20,
+          style: TextStyle(color: c.text, fontSize: 15),
+          decoration: InputDecoration(
+            hintText: '动作名，比如：杠铃卧推',
+            hintStyle: TextStyle(color: c.sub, fontSize: 14),
+            counterStyle: TextStyle(color: c.sub, fontSize: 11),
+            filled: true,
+            fillColor: c.bg,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(c.radiusField),
+              borderSide: BorderSide.none,
+            ),
+          ),
+          onSubmitted: (v) => Navigator.of(ctx).pop(v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('取消', style: TextStyle(color: c.sub)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text),
+            child: Text('添加', style: TextStyle(color: c.primary)),
+          ),
+        ],
+      ),
+    );
+    final t = (name ?? '').trim();
+    if (t.isEmpty || !mounted) return;
+    if (app.quickActions.contains(t)) {
+      showToast(context, '「$t」已经在常用动作里了');
+      return;
+    }
+    final ok = await app.addQuickAction(t);
+    if (!mounted) return;
+    if (ok) showToast(context, '已添加常用动作「$t」');
+  }
+
+  Future<void> _manageChip(String n, {required bool pinned}) async {
+    final c = app.colors;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: c.card,
+        surfaceTintColor: Colors.transparent,
+        title: Text(pinned ? '移除常用动作？' : '固定到常用动作？', style: TextStyle(color: c.text, fontSize: 18)),
+        content: Text(
+          pinned ? '「$n」会从常用动作里移除，之后仍可能出现在历史推荐里' : '「$n」会一直显示在常用动作里',
+          style: TextStyle(color: c.sub),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text('取消', style: TextStyle(color: c.sub)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(pinned ? '移除' : '固定', style: TextStyle(color: c.primary)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (pinned) {
+      await app.removeQuickAction(n);
+      if (mounted) showToast(context, '已移除「$n」');
+    } else {
+      await app.addQuickAction(n);
+      if (mounted) showToast(context, '已固定「$n」');
+    }
   }
 
   Future<void> _copyLast() async {

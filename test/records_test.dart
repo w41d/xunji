@@ -115,4 +115,14 @@ void main() {
     expect(data.keys.toList(), ['2026-12-20']);
     expect((data['2026-12-20']['exercises'] as List).length, 1);
   });
+
+  test('actionChips 固定项在前、历史项在后并去重', () {
+    final out = actionChips(
+      ['杠铃卧推', '深蹲', '杠铃卧推', '  '],
+      ['深蹲', '引体向上', '卧推', '划船'],
+      ['卧推', ' '],
+      historyLimit: 2,
+    );
+    expect(out, ['杠铃卧推', '深蹲', '引体向上', '划船']);
+  });
 }
