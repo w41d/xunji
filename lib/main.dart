@@ -599,6 +599,94 @@ class SectionLabel extends StatelessWidget {
   }
 }
 
+// ---------------------------------------------------------------- toast
+
+// 屏幕下方只显示一行文字的轻提示，不带背景框。
+OverlayEntry? _activeToast;
+
+void showToast(BuildContext context, String message) {
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  if (overlay == null) return;
+  _activeToast?.remove();
+  _activeToast = null;
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => _Toast(
+      message: message,
+      onDone: () {
+        if (_activeToast == entry) _activeToast = null;
+        if (entry.mounted) entry.remove();
+      },
+    ),
+  );
+  _activeToast = entry;
+  overlay.insert(entry);
+}
+
+class _Toast extends StatefulWidget {
+  final String message;
+  final VoidCallback onDone;
+  const _Toast({required this.message, required this.onDone});
+
+  @override
+  State<_Toast> createState() => _ToastState();
+}
+
+class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
+  late final AnimationController _ac;
+
+  @override
+  void initState() {
+    super.initState();
+    _ac = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 160),
+    );
+    _ac.forward();
+    Future.delayed(const Duration(milliseconds: 1200), () async {
+      if (!mounted) return;
+      await _ac.reverse();
+      widget.onDone();
+    });
+  }
+
+  @override
+  void dispose() {
+    _ac.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = app.colors;
+    final bottom = MediaQuery.of(context).padding.bottom;
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: bottom + 56,
+      child: IgnorePointer(
+        child: FadeTransition(
+          opacity: _ac,
+          child: Text(
+            widget.message,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: c.text,
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              decoration: TextDecoration.none,
+              shadows: [
+                Shadow(color: c.bg, blurRadius: 10),
+                Shadow(color: c.bg, blurRadius: 10),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class OptionTile extends StatelessWidget {
   final String text;
   final bool selected;
@@ -1231,16 +1319,12 @@ class _DayPageState extends State<DayPage> {
     }
     if (title.isEmpty && note.isEmpty && exs.isEmpty) {
       app.removeDay(widget.dateKey);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('空的，没有保存'), duration: Duration(seconds: 1)),
-      );
+      showToast(context, '空的，没有保存');
       Navigator.of(context).pop();
       return;
     }
     app.putDay(widget.dateKey, {'title': title, 'note': note, 'exercises': exs});
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('已保存'), duration: Duration(seconds: 1)),
-    );
+    showToast(context, '已保存');
     Navigator.of(context).pop();
   }
 
@@ -1637,12 +1721,7 @@ class ThemePage extends StatelessWidget {
                         enabled: !monetOn,
                         onTap: () {
                           if (monetOn) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('请先关闭动态取色'),
-                                duration: Duration(seconds: 1),
-                              ),
-                            );
+                            showToast(context, '请先关闭动态取色');
                             return;
                           }
                           app.setStyle(i);
