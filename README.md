@@ -10,6 +10,11 @@
 简单说明
 - 本地存储，不上传任何数据
 - 没有复杂计划模板，主打随手快速录入
+- 首页月历能左右滑切月，显示本月练了几天、总容量，每张卡片也有当天容量
+- 每日记录：组/次用数字键盘，有「复制上次」和常用动作快捷添加，没保存就返回会问一句
+- 删除记录后首页会弹「撤销」，手滑删错能救回来
+- 顶部搜索，按日期、标题、动作名、备注都能搜
+- 设置里能导出备份 / 从备份恢复（JSON 文件），写入是原子的，还会留一份上一版备份
 - 本来是满足我自己训练记录需求，顺便开源放这，想到什么功能慢慢加
 - 有bug或者想加功能可以提issue，有空就改
 
@@ -41,7 +46,9 @@ keyPassword=你的密码
 
 ## 代码在哪
 
-界面和状态基本都在 `lib/main.dart` 里。Android 这边只有一个 `MainActivity.java`，通过 MethodChannel 负责读写记录、保存偏好，以及取系统的动态取色板。
+界面按页面拆在 `lib/` 里：`main.dart` 入口，`home_page.dart` 首页日历，`day_page.dart` 每日记录，`search_page.dart` 搜索，`settings_page.dart` 设置和主题，`widgets.dart` 通用组件，`theme.dart` 颜色，`state.dart` 状态和原生桥接，`records.dart` 纯数据计算（有单元测试在 `test/`）。
+
+Android 这边只有一个 `MainActivity.java`，通过 MethodChannel 负责读写记录（原子写入 + 备份恢复）、导出导入、保存偏好，以及取系统的动态取色板。
 
 ## License
 
