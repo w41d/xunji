@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 杠铃：横杆 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M34,50.4 H74 A2.3,2.3 0 0 1 74,57.6 H34 A2.3,2.3 0 0 1 34,50.4 Z" />
+    <!-- 左外片 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M26.5,38.7 H28.4 A4,4 0 0 1 32.4,42.7 V65.3 A4,4 0 0 1 28.4,69.3 H26.5 A4,4 0 0 1 22.5,65.3 V42.7 A4,4 0 0 1 26.5,38.7 Z" />
+    <!-- 左内片 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M37.8,45 H37.8 A2.7,2.7 0 0 1 40.5,47.7 V60.3 A2.7,2.7 0 0 1 37.8,63 H37.8 A2.7,2.7 0 0 1 35.1,60.3 V47.7 A2.7,2.7 0 0 1 37.8,45 Z" />
+    <!-- 右外片 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M79.6,38.7 H81.5 A4,4 0 0 1 85.5,42.7 V65.3 A4,4 0 0 1 81.5,69.3 H79.6 A4,4 0 0 1 75.6,65.3 V42.7 A4,4 0 0 1 79.6,38.7 Z" />
+    <!-- 右内片 -->
+    <path android:fillColor="#FFFFFF" android:pathData="M70.2,45 H70.2 A2.7,2.7 0 0 1 72.9,47.7 V60.3 A2.7,2.7 0 0 1 70.2,63 H70.2 A2.7,2.7 0 0 1 67.5,60.3 V47.7 A2.7,2.7 0 0 1 70.2,45 Z" />
+</vector>
